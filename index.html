@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Alarmax - Cotizador</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: #0d0d0d; color: #fff; font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Header */
+  .header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(13,13,13,0.92); backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 14px 20px;
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; max-width: 500px; margin: 0 auto; }
+  .logo-area { display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: #00b478; box-shadow: 0 0 8px rgba(0,180,120,0.5); }
+  .logo-text { font-size: 18px; font-weight: 800; letter-spacing: 0.06em; }
+  .logo-sub { font-size: 10px; color: #666; letter-spacing: 0.15em; text-transform: uppercase; margin-top: 2px; margin-left: 16px; }
+  .btn-clear {
+    background: rgba(255,255,255,0.06); border: none; color: #888;
+    padding: 8px 12px; border-radius: 10px; font-size: 11px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-weight: 600;
+  }
+
+  /* Content */
+  .content { max-width: 500px; margin: 0 auto; padding: 16px 16px 130px; }
+  .client-input {
+    width: 100%; padding: 12px 16px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04);
+    color: #fff; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; margin-bottom: 16px;
+  }
+  .client-input::placeholder { color: #555; }
+
+  /* Floor */
+  .floor { background: rgba(255,255,255,0.03); border-radius: 16px; border: 1px solid rgba(255,255,255,0.07); margin-bottom: 10px; overflow: hidden; }
+  .floor-header {
+    width: 100%; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;
+    background: none; border: none; cursor: pointer; color: #fff;
+  }
+  .floor-left { display: flex; align-items: center; gap: 10px; }
+  .floor-badge {
+    width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; font-family: 'JetBrains Mono', monospace; transition: all 0.3s;
+  }
+  .floor-badge.empty { background: rgba(255,255,255,0.08); color: #666; }
+  .floor-badge.active { background: linear-gradient(135deg, #00b478, #008f5d); color: #fff; }
+  .floor-name { font-size: 15px; font-weight: 600; text-align: left; }
+  .floor-count { font-size: 11px; color: #00b478; font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+  .floor-arrow { font-size: 18px; color: #666; transition: transform 0.3s; }
+  .floor-arrow.open { transform: rotate(180deg); }
+  .floor-body { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+
+  /* Device Row */
+  .device-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-radius: 12px; transition: all 0.25s;
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+  }
+  .device-row.active { background: rgba(0,180,120,0.06); border-color: rgba(0,180,120,0.15); }
+  .device-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .device-icon { font-size: 22px; }
+  .device-label { font-size: 13px; font-weight: 600; color: #999; transition: color 0.2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .device-label.active { color: #e8e8e8; }
+  .device-desc { font-size: 10px; color: #555; margin-top: 1px; }
+
+  /* Counter */
+  .counter { display: flex; align-items: center; gap: 2px; }
+  .counter-btn {
+    width: 38px; height: 38px; border-radius: 10px; border: none;
+    font-size: 20px; font-weight: 700; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; transition: all 0.15s;
+  }
+  .counter-btn.minus { background: rgba(255,255,255,0.06); color: #555; }
+  .counter-btn.minus.active { background: rgba(220,50,50,0.15); color: #e04040; cursor: pointer; }
+  .counter-btn.plus { background: rgba(0,180,120,0.18); color: #00b478; }
+  .counter-val {
+    width: 42px; height: 38px; display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 700;
+    color: #444; border-radius: 8px; transition: all 0.2s;
+  }
+  .counter-val.active { color: #fff; background: rgba(0,180,120,0.2); }
+
+  /* Bottom Bar */
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(13,13,13,0.95); backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .bottom-inner { max-width: 500px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .total-num { font-size: 24px; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #333; transition: color 0.3s; }
+  .total-num.active { color: #00b478; }
+  .total-label { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 0.1em; font-family: 'JetBrains Mono', monospace; }
+  .btn-summary {
+    background: rgba(255,255,255,0.06); border: none; color: #555;
+    padding: 14px 28px; border-radius: 14px; font-size: 14px; font-weight: 700;
+    cursor: default; font-family: 'DM Sans', sans-serif; letter-spacing: 0.02em; transition: all 0.3s;
+  }
+  .btn-summary.active {
+    background: linear-gradient(135deg, #00b478, #008f5d); color: #fff;
+    cursor: pointer; box-shadow: 0 4px 20px rgba(0,180,120,0.3);
+  }
+
+  /* Overlay */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    z-index: 100; display: none; flex-direction: column; overflow: auto;
+  }
+  .overlay.open { display: flex; }
+  .overlay-content { max-width: 500px; margin: 0 auto; padding: 24px 20px; width: 100%; }
+  .overlay-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .overlay-title { font-size: 22px; font-weight: 700; }
+  .btn-close {
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    width: 36px; height: 36px; border-radius: 10px; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .summary-client { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+  .summary-client span { color: #888; }
+  .floor-section-title { font-size: 12px; font-weight: 700; color: #00b478; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; }
+  .summary-list { background: rgba(255,255,255,0.04); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  .summary-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
+  .summary-item:last-child { border-bottom: none; }
+  .summary-item-name { color: #ccc; }
+  .summary-item-qty { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14px; }
+  .total-box {
+    background: linear-gradient(135deg, rgba(0,180,120,0.15), rgba(0,140,95,0.1));
+    border-radius: 14px; padding: 18px 20px; margin-top: 8px; border: 1px solid rgba(0,180,120,0.2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .total-box-label { font-size: 13px; color: #aaa; }
+  .total-box-num { font-size: 26px; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #00b478; }
+  .grand-label { font-size: 11px; font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; margin-top: 20px; font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div>
+      <div class="logo-area">
+        <div class="logo-dot"></div>
+        <span class="logo-text">ALARMAX</span>
+      </div>
+      <div class="logo-sub mono">Cotizador de Campo</div>
+    </div>
+    <button class="btn-clear" onclick="resetAll()">LIMPIAR</button>
+  </div>
+</div>
+
+<div class="content" id="content"></div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <div>
+      <div class="total-num" id="grandTotal">0</div>
+      <div class="total-label">dispositivos</div>
+    </div>
+    <button class="btn-summary" id="btnSummary" onclick="showSummary()">Ver Resumen</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-content" id="overlayContent"></div>
+</div>
+
+<script>
+const DEVICES = [
+  { id: "magnetico", label: "Magnéticos", icon: "🚪", desc: "Puertas / Ventanas" },
+  { id: "movimiento", label: "Detector de Movimiento", icon: "📡", desc: "PIR / Microonda" },
+  { id: "expansor", label: "Expansor de Señal", icon: "📶", desc: "Inalámbrico" },
+  { id: "teclado", label: "Teclados", icon: "🔢", desc: "Alfanumérico / Iconos" },
+  { id: "sirena", label: "Sirena Interior", icon: "🔔", desc: "Piezo / Estrobo" },
+  { id: "sirena_ext", label: "Sirena Exterior", icon: "🚨", desc: "Autoprotegida" },
+  { id: "humo", label: "Detector de Humo", icon: "🔥", desc: "Fotoeléctrico" },
+  { id: "glass", label: "Rotura de Vidrio", icon: "💎", desc: "Acústico" },
+];
+
+const FLOORS = [
+  { id: 0, label: "Planta Baja", short: "PB" },
+  { id: 1, label: "Primer Piso", short: "P1" },
+  { id: 2, label: "Segundo Piso", short: "P2" },
+];
+
+let counts = {};
+let expanded = { 0: true, 1: false, 2: false };
+
+function init() {
+  FLOORS.forEach(f => {
+    counts[f.id] = {};
+    DEVICES.forEach(d => { counts[f.id][d.id] = 0; });
+  });
+  render();
+}
+
+function floorTotal(fid) {
+  return DEVICES.reduce((s, d) => s + counts[fid][d.id], 0);
+}
+
+function grandTotalCount() {
+  return FLOORS.reduce((s, f) => s + floorTotal(f.id), 0);
+}
+
+function update(fid, did, delta) {
+  counts[fid][did] = Math.max(0, counts[fid][did] + delta);
+  render();
+}
+
+function toggleFloor(fid) {
+  expanded[fid] = !expanded[fid];
+  render();
+}
+
+function resetAll() {
+  FLOORS.forEach(f => DEVICES.forEach(d => { counts[f.id][d.id] = 0; }));
+  document.getElementById('clientInput').value = '';
+  render();
+}
+
+function render() {
+  const gt = grandTotalCount();
+  const el = document.getElementById('grandTotal');
+  el.textContent = gt;
+  el.className = 'total-num' + (gt > 0 ? ' active' : '');
+
+  const btn = document.getElementById('btnSummary');
+  btn.className = 'btn-summary' + (gt > 0 ? ' active' : '');
+
+  FLOORS.forEach(f => {
+    const ft = floorTotal(f.id);
+    const badge = document.getElementById('badge-' + f.id);
+    if (badge) badge.className = 'floor-badge mono ' + (ft > 0 ? 'active' : 'empty');
+
+    const fc = document.getElementById('fcount-' + f.id);
+    if (fc) fc.textContent = ft > 0 ? ft + ' dispositivo' + (ft !== 1 ? 's' : '') : '';
+
+    const arrow = document.getElementById('arrow-' + f.id);
+    if (arrow) arrow.className = 'floor-arrow' + (expanded[f.id] ? ' open' : '');
+
+    const body = document.getElementById('body-' + f.id);
+    if (body) body.style.display = expanded[f.id] ? 'flex' : 'none';
+
+    DEVICES.forEach(d => {
+      const v = counts[f.id][d.id];
+      const row = document.getElementById('row-' + f.id + '-' + d.id);
+      if (row) row.className = 'device-row' + (v > 0 ? ' active' : '');
+      const lbl = document.getElementById('lbl-' + f.id + '-' + d.id);
+      if (lbl) lbl.className = 'device-label' + (v > 0 ? ' active' : '');
+      const val = document.getElementById('val-' + f.id + '-' + d.id);
+      if (val) { val.textContent = v; val.className = 'counter-val mono' + (v > 0 ? ' active' : ''); }
+      const mb = document.getElementById('minus-' + f.id + '-' + d.id);
+      if (mb) mb.className = 'counter-btn minus' + (v > 0 ? ' active' : '');
+    });
+  });
+}
+
+function showSummary() {
+  if (grandTotalCount() === 0) return;
+  const clientName = document.getElementById('clientInput').value;
+  let html = '<div class="overlay-header"><h2 class="overlay-title">Resumen</h2><button class="btn-close" onclick="closeSummary()">✕</button></div>';
+
+  if (clientName) {
+    html += '<div class="summary-client"><span>Cliente: </span><strong>' + clientName + '</strong></div>';
+  }
+
+  // Per floor
+  FLOORS.forEach(f => {
+    const items = DEVICES.filter(d => counts[f.id][d.id] > 0);
+    if (items.length === 0) return;
+    html += '<div class="floor-section-title">' + f.label + '</div><div class="summary-list">';
+    items.forEach(d => {
+      html += '<div class="summary-item"><span class="summary-item-name">' + d.icon + ' ' + d.label + '</span><span class="summary-item-qty mono">×' + counts[f.id][d.id] + '</span></div>';
+    });
+    html += '</div>';
+  });
+
+  // Grand totals by device
+  html += '<div class="grand-label">Total por dispositivo</div><div class="summary-list">';
+  DEVICES.forEach(d => {
+    let t = 0;
+    FLOORS.forEach(f => { t += counts[f.id][d.id]; });
+    if (t > 0) {
+      html += '<div class="summary-item"><span class="summary-item-name">' + d.icon + ' ' + d.label + '</span><span class="summary-item-qty mono">' + t + '</span></div>';
+    }
+  });
+  html += '</div>';
+
+  html += '<div class="total-box"><span class="total-box-label">Total dispositivos</span><span class="total-box-num mono">' + grandTotalCount() + '</span></div>';
+
+  document.getElementById('overlayContent').innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeSummary() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// Build static DOM
+function buildDOM() {
+  let html = '<input type="text" class="client-input" id="clientInput" placeholder="Nombre del cliente / proyecto">';
+
+  FLOORS.forEach(f => {
+    html += '<div class="floor"><button class="floor-header" onclick="toggleFloor(' + f.id + ')"><div class="floor-left"><div id="badge-' + f.id + '" class="floor-badge mono empty">' + f.short + '</div><div><div class="floor-name">' + f.label + '</div><div id="fcount-' + f.id + '" class="floor-count mono"></div></div></div><span id="arrow-' + f.id + '" class="floor-arrow' + (expanded[f.id] ? ' open' : '') + '">▾</span></button>';
+    html += '<div id="body-' + f.id + '" class="floor-body" style="display:' + (expanded[f.id] ? 'flex' : 'none') + '">';
+    DEVICES.forEach(d => {
+      html += '<div id="row-' + f.id + '-' + d.id + '" class="device-row"><div class="device-info"><span class="device-icon">' + d.icon + '</span><div><div id="lbl-' + f.id + '-' + d.id + '" class="device-label">' + d.label + '</div><div class="device-desc">' + d.desc + '</div></div></div><div class="counter"><button id="minus-' + f.id + '-' + d.id + '" class="counter-btn minus" onclick="update(' + f.id + ',\'' + d.id + '\',-1)">−</button><div id="val-' + f.id + '-' + d.id + '" class="counter-val mono">0</div><button class="counter-btn plus" onclick="update(' + f.id + ',\'' + d.id + '\',1)">+</button></div></div>';
+    });
+    html += '</div></div>';
+  });
+
+  document.getElementById('content').innerHTML = html;
+}
+
+buildDOM();
+init();
+</script>
+</body>
+</html>
